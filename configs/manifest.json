@@ -1,0 +1,58 @@
+{
+  "bbdm_ap": {
+    "architecture": "Latent BBDM f4 AP",
+    "channels": 3,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/bbdm_ap.pth",
+    "preprocessing": "256x256 WW400 WL50 NC RGB [-1,1]"
+  },
+  "bbdm_pvp": {
+    "architecture": "Latent BBDM f4 PVP",
+    "channels": 3,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/bbdm_pvp.pth",
+    "preprocessing": "256x256 WW400 WL50 NC RGB [-1,1]"
+  },
+  "bbdm_dp": {
+    "architecture": "Latent BBDM f4 DP",
+    "channels": 3,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/bbdm_dp.pth",
+    "preprocessing": "256x256 WW400 WL50 NC RGB [-1,1]"
+  },
+  "yolov8": {
+    "architecture": "YOLOv8n",
+    "channels": 3,
+    "version": 1,
+    "format": "Ultralytics detect",
+    "path": "weights/yolov8.pt",
+    "preprocessing": "256x256 WW400 WL50 PVP RGB"
+  },
+  "unet": {
+    "architecture": "U-Net 32",
+    "channels": 4,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/unet.pth",
+    "preprocessing": "256x256 WW400 WL50 NC AP PVP DP"
+  },
+  "resnet50": {
+    "architecture": "ResNet50",
+    "channels": 4,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/resnet50.pth",
+    "preprocessing": "256x256 WW400 WL50 NC AP PVP DP"
+  },
+  "convnext": {
+    "architecture": "ConvNeXt Tiny",
+    "channels": 4,
+    "version": 1,
+    "format": "state_dict + version + name",
+    "path": "weights/convnext.pth",
+    "preprocessing": "256x256 WW400 WL50 NC AP PVP DP"
+  }
+}

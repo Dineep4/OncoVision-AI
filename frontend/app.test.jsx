@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import {test,expect,vi} from 'vitest'
+import {screen,fireEvent,waitFor} from '@testing-library/react'
+vi.mock('axios',()=>{
+ const grid={affine:[[1,0,0,0],[0,1,0,0],[0,0,3,0],[0,0,0,1]],shape:[128,128,57],spacing:[1,1,3],orientation:'RAS',date:'2026-01-01'}
+ const catalog={patients:[{id:'Test',label:'HH',positive:1,slices:57}],studies:[
+  {...grid,id:'abc',patient:'Test',source:'Dataset reference',mask:true,canMesh:true,label:'HH'},
+  {...grid,id:'xyz',patient:'Upload1',source:'Upload',mask:false,canMesh:false}],progress:{stage:'running'}}
+ return {default:{get:async url=>({data:url==='/study/measurements'?{lesions:[],peakSlice:14,regionSlices:{1:14,2:22},tumor:3.234,liver:800,diameter:12.34}:catalog}),create:()=>({
+   get:async key=>({data:({'/system':{device:'cpu'},'/cases/abc/reference':{mask:true,label:'HH',boxes:[[1,2,3,4]]}})[key]||{}}),
+   post:async()=>({data:catalog.studies[1]})
+ })}}
+})
+test('case navigation, CT display, reference gating, report and upload isolation',async()=>{
+ window.scrollTo=vi.fn()
+ document.body.innerHTML='<div id="root"></div>'
+ vi.stubGlobal('fetch',async()=>({ok:false,json:async()=>({detail:'WebGL offline'})}))
+ await import('./main.jsx')
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}))
+ await screen.findByText('Test')
+ await waitFor(()=>expect(document.querySelector('.bbox')).toBeTruthy())
+ expect(document.querySelector('canvas')).toBeNull()
+ expect(screen.getByText('Explore in 3D')).toBeTruthy()
+ click('Compare available phases')
+ expect(document.querySelectorAll('.viewport')).toHaveLength(4)
+ fireEvent.change(screen.getByLabelText('Slice'),{target:{value:4}})
+ expect(screen.getByAltText('NCCT axial').src).toContain('z=4')
+ click('Window and display controls')
+ fireEvent.change(screen.getByLabelText(/Window width/),{target:{value:300}})
+ expect(screen.getByAltText('NCCT axial').src).toContain('width=300')
+ click('Boxes')
+ expect(document.querySelector('.bbox')).toBeNull()
+ click(/coronal/i)
+ expect(screen.getByAltText('PVP coronal').src).toContain('axis=coronal')
+ click('Reports')
+ await screen.findByText('Export PDF')
+ expect(screen.getByText('Dataset reference annotations')).toBeTruthy()
+ await waitFor(()=>expect(screen.getByLabelText('Report slice').value).toBe('14'))
+ const verifyPhase=z=>waitFor(()=>{
+  const images=document.querySelectorAll('.reportImages.phases img')
+  expect(images.length).toBe(4)
+  for(const image of images)expect(image.src).toContain('z='+z+'&')
+ })
+ await verifyPhase(14)
+ expect(document.querySelector('.paper')).toBeNull()
+ expect(screen.getByText(/3.23 mL, with a maximum measured diameter of 12.3 mm/)).toBeTruthy()
+ fireEvent.change(screen.getByLabelText('Representative tumor region'),{target:{value:'22'}})
+ await verifyPhase(22)
+ fireEvent.change(screen.getByLabelText('Report slice'),{target:{value:'4'}})
+ await verifyPhase(4)
+ click('Largest tumor area')
+ await verifyPhase(14)
+ fireEvent.change(screen.getByLabelText('Review notes'),{target:{value:'Reference note'}})
+ click('Save notes')
+ expect(screen.queryByText('Dataset Manager')).toBeNull()
+ expect(document.querySelectorAll('nav button')).toHaveLength(7)
+ for(const n of ['Settings','Model Performance','Reference Cases','New Analysis','Patient Records'])click(n)
+ fireEvent.click(screen.getByText('Upload1'))
+ expect(screen.queryByText('Explore in 3D')).toBeNull()
+ expect(document.querySelectorAll('.viewport')).toHaveLength(1)
+ expect(screen.getByText('3D Liver').closest('button').disabled).toBe(true)
+ expect(screen.queryByText('HH')).toBeNull()
+ click('Toggle theme')
+ expect(document.querySelector('.dark')).toBeTruthy()
+ click('Toggle navigation')
+ expect(document.querySelector('.compact')).toBeTruthy()
+ click('Reports')
+ expect(screen.getByLabelText('Review notes').value).toBe('')
+ expect(screen.queryByText('Grad-CAM explainability')).toBeNull()
+ click('Patient Records')
+ fireEvent.click(screen.getByText('Test'))
+ click('Reports')
+ expect(screen.getByLabelText('Review notes').value).toBe('Reference note')
+ vi.unstubAllGlobals()
+})
