@@ -4,6 +4,7 @@ from preprocessing import parallel as p,transfers as t
 
 @pytest.mark.parametrize('code',[200,206])
 def test_resume_range_or_compare(tmp_path,monkeypatch,code):
+    monkeypatch.setattr(t,'D',tmp_path)
     monkeypatch.setattr(t,'STAGE',tmp_path)
     item={'id':10,'filesize':6}
     path=t.part(item)
@@ -16,6 +17,7 @@ def test_resume_range_or_compare(tmp_path,monkeypatch,code):
     assert path.read_bytes()==b'abcdef'
 
 def test_bad_range(tmp_path,monkeypatch):
+    monkeypatch.setattr(t,'D',tmp_path)
     monkeypatch.setattr(t,'STAGE',tmp_path)
     item={'id':10,'filesize':6}
     t.part(item).write_bytes(b'abc')
@@ -49,6 +51,7 @@ def test_skip_complete(tmp_path,monkeypatch):
     monkeypatch.setattr(p,'D',tmp_path)
     monkeypatch.setattr(p,'RAW',tmp_path/'raw')
     monkeypatch.setattr(p,'OUT',tmp_path/'out')
+    monkeypatch.setattr(t,'D',tmp_path)
     monkeypatch.setattr(t,'STAGE',tmp_path)
     for name in p.FILES:
         f=p.RAW/'A'/name
